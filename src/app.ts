@@ -1,4 +1,7 @@
-import express from "express"
+import express from "express";
+import healthRouter from "./routes/health.js";
+import videoRouter from "./routes/videoRoutes";
+
 
 const app = express()
 
@@ -10,5 +13,9 @@ app.get("/",(req,res)=>{
     })
 })
 
+
+
+app.use("/health",healthRouter)
+app.use("/videos",videoRouter)
 export default app;
 
