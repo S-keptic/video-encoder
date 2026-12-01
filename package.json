@@ -3,14 +3,18 @@
   "version": "1.0.0",
   "description": "Backend for an AWS video encoding system",
   "main": "dist/server.js",
-  "scripts": {
-    "dev": "tsx watch src/server.ts",
-    "build": "tsc",
-    "start": "node dist/server.js"
-  },
+ "scripts": {
+  "dev": "tsx watch src/server.ts",
+  "dev:worker": "tsx watch src/worker.ts",
+  "build": "tsc",
+  "start": "node dist/server.js",
+  "start:worker": "node dist/worker.js"
+},
   "dependencies": {
+    "bullmq": "^6.7.10",
     "dotenv": "^16.4.7",
     "express": "^4.21.2",
+    "ioredis": "^6.1.0",
     "multer": "^2.5.0"
   },
   "devDependencies": {

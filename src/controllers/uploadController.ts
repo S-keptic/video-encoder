@@ -1,5 +1,7 @@
+
 import { Request, Response } from "express";
-import { encodeVideo } from "../services/encoderService.js";
+import fs from "node:fs/promises";
+import { addVideoJob } from "../services/videoJobService.js";
 
 export const uploadVideo = async (req: Request, res: Response) => {
   if (!req.file) {
@@ -8,20 +10,41 @@ export const uploadVideo = async (req: Request, res: Response) => {
     });
   }
 
-  try {
-    const encodedFiles = await encodeVideo(req.file.path);
+  const idempotencyKey = req.get("Idempotency-Key");
 
-    return res.status(201).json({
-      message: "Video uploaded and encoded successfully",
-      originalFilename: req.file.originalname,
-      uploadedPath: req.file.path,
-      encodedFiles
+  if (!idempotencyKey) {
+    await fs.rm(req.file.path, { force: true });
+
+    return res.status(400).json({
+      message: "Idempotency-Key header is required"
     });
+  }
+
+  try {
+    const { jobId, isDuplicate } = await addVideoJob(
+      req.file.path,
+      idempotencyKey
+    );
+
+    if (isDuplicate) {
+      // Remove the newly uploaded duplicate file.
+      await fs.rm(req.file.path, { force: true });
+    }
+
+    return res.status(isDuplicate ? 200 : 202).json({
+      message: isDuplicate
+        ? "Existing video processing job returned"
+        : "Video uploaded and queued for processing",
+      originalFilename: req.file.originalname,
+      jobId,
+      isDuplicate
+    });
+
   } catch (error) {
-    console.error("Video encoding failed:", error);
+    console.error("Failed to queue video:", error);
 
     return res.status(500).json({
-      message: "Video encoding failed"
+      message: "Failed to queue video for processing"
     });
   }
 };
